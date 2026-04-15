@@ -1,2 +1,4 @@
 # Data-Analysis-of-College-Student-Productivity
-This was a final project for CS544, Foundations of Analysis and Data Visualization. The goal of this project was to find what factor affect student productivity.
+This was a final project for CS544, Foundations of Analysis and Data Visualization. The goal of this project was to find what factors affect student productivity. The dataset was collected from 5000 university students and includes habits such as sleep hours, study time, and hours of socializing.
+
+Link to the dataset: https://www.kaggle.com/datasets/robiulhasanjisan/university-student-performance-and-habits-dataset
