@@ -1,0 +1,185 @@
+---
+title: "Analysis of University Student's Productivity"
+author: "Douglas Tan"
+date: "2026-02-24"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Data Set Overview
+The data set was collected from 20000 university students to examine various factors that may influence their academic performance. These factors include: Attendance, Major, Study Hours, Sleep Hours, Social Hours, Final CGPA, and Previous CGPA.
+```{r data set}
+library(tidyverse); library(ggplot2)
+school <- read.csv("C:/Users/Aggka/OneDrive/Documents/Student_data.csv")
+
+```
+
+## Objective
+The objective of this analysis is to gain a better understanding of what factors could potentially affect a student's academic performance and what habits that may lead to a positive impact on a student's academic performance
+
+## About the Analysis
+The data set includes students of various majors and habits. For this analysis, the student's CGPA both from the previous semester and final semester will be taken into account for how they perform academically. Students will mostly be grouped on their major's.
+
+## Distribution of Students by Major
+Below is the distribution of students in each major. From this chart, we see that they're evenly distributed in this data set.
+```{r majors}
+library(plotly)
+majors <- data.frame(sort(table(school$Major)))
+
+p <- plot_ly(data = majors, values = majors$Freq,
+             labels = factor(majors$Var1),type = "pie", textinfo = "label+percent")
+p
+```
+
+## Previous and Final GPA Distributed by Major
+Below is the distribution of the student's mean GPA of the previous semester and final semester based on their major. The goal is to see if a student's major can affect their academic performance.
+
+```{r factors, echo=FALSE}
+cgpa <- school |>
+  group_by(Major) |>
+  summarise(avg_prev_cgpa = mean(Previous_GPA),avg_cgpa = mean(Final_CGPA))
+plot_ly(data = cgpa,x = cgpa$Major, y = cgpa$avg_prev_cgpa, name = 'Previous GPA', type = "bar") %>%
+  add_trace(y = cgpa$avg_cgpa, name = 'Final GPA')
+
+
+```
+# Findings
+From the graph, we see that Computer Science majors generally had a higher previous and final semester GPA; averaging a 3.12 for their previous semester GPA and a 3.3 for their final semester GPA. On the other hand, we see that Business majors had the lowest previous semester GPA with an average of 3.07 and Mathematics having the lowest final semester grade with an average of 3.25
+
+## Average Study Hours per Day to GPA
+The average amount of studying hours per day and their previous and final semester GPA
+
+```{r study}
+study <- school |> 
+  group_by(Study_Hours_Per_Day) |>
+  summarise(avg_final_gpa = mean(Final_CGPA), avg_prev_gpa = mean(Previous_GPA)) |>
+  filter(Study_Hours_Per_Day %% 1 == 0)
+
+plot_ly(data = study,x = study$Study_Hours_Per_Day, y = study$avg_prev_gpa, name = "Prev GPA", type = "bar") %>%
+  add_trace(y = study$avg_final_gpa, name = "Final GPA")
+  
+
+```
+# Findings
+The more that you study, the more likely you'll have a higher GPA by the final semester. There was no significant change in GPA from the previous GPA to the final GPA by studying one hour per day with having a 0.08 difference. However, there was significant change in GPA by studying 12 hours per day with having a 0.6 difference.
+
+## Attendance to GPA
+The attendance rate to previous and final semester GPA
+
+```{r attendance}
+attend <- school |>
+  group_by(Attendance_Pct) |>
+  summarise(avg_final_gpa = mean(Final_CGPA), avg_prev_gpa = mean(Previous_GPA)) |>
+  filter(Attendance_Pct %% 10 == 0)
+
+plot_ly(attend, x = attend$Attendance_Pct, y = attend$avg_prev_gpa, name = "Prev GPA", type = "bar") %>%
+  add_trace(y = attend$avg_final_gpa, name = "Final GPA") %>%
+  layout(barmode = "stack")
+```
+# Findings
+Students with 60 percent attendance rate obtained a higher final GPA compared to those who had a 70 percent attendance rate.
+
+## Social Hours to GPA
+How many hours spent socializing
+```{r social}
+social <- school |>
+  group_by(Social_Hours_Week) |>
+  summarise(avg_final_gpa = mean(Final_CGPA), avg_prev_gpa = mean(Previous_GPA)) |>
+  filter(Social_Hours_Week %% 1 == 0)
+
+plot_ly(social, x = social$Social_Hours_Week, y = social$avg_prev_gpa, name = "Prev GPA", type = "scatter", marker = list(size = 10)) %>%
+  add_trace(y = social$avg_final_gpa, name = "Final GPA")
+```
+# Findings
+Beyond the 15 hours of social time mark, there's a significant drop in GPA, both previous and final.
+
+## Central Limit Theorem
+Using the Final CGPA data, we can apply the central limit theorem to find if the distribution is normal using sample sizes. Below are histograms that uses 5000 samples of sample sizes 10, 20, 30, 40.
+
+```{r central}
+set.seed(123)
+par(mfrow = c(2,2))
+
+means <- list()
+sd <- list()
+
+xbar <- numeric(5000)
+xbar1 <- numeric(5000)
+xbar2 <- numeric(5000)
+xbar3 <- numeric(5000)
+for(i in 1:5000) {
+    xbar[i] <- mean(sample(school$Final_CGPA,10,replace=FALSE))
+}
+means <- append(means, mean(xbar))
+sd <- append(sd, sd(xbar))
+for(i in 1:5000) {
+    xbar1[i] <- mean(sample(school$Final_CGPA,20,replace=FALSE))
+}
+means <- append(means, mean(xbar1))
+sd <- append(sd, sd(xbar1))
+for(i in 1:5000) {
+    xbar2[i] <- mean(sample(school$Final_CGPA,30,replace=FALSE))
+}
+means <- append(means, mean(xbar2))
+sd <- append(sd, sd(xbar2))
+for(i in 1:5000) {
+    xbar3[i] <- mean(sample(school$Final_CGPA,40,replace=FALSE))
+}
+means <- append(means, mean(xbar3))
+sd <- append(sd, sd(xbar3))
+
+subplot(plot_ly(x = xbar, type = "histogram", name = "Size 10"),plot_ly(x = xbar1, type = "histogram", name = "Size 20"),
+        plot_ly(x = xbar2, type = "histogram", name = "Size 30"),
+        plot_ly(x = xbar3, type = "histogram", name = "Size 40"), nrows = 2)
+
+
+```
+```{r means sd} 
+df <- data.frame(Sampling_Size = c(10,20,30,40), Means = unlist(means), Standard_Deviation = unlist(sd))
+df
+```
+
+## Sampling of Majors using Simple Random Sample Without Replacement, Systematic Sampling, and Unequal Probabilities
+Sampling can be used to identify trends or patterns to understand the characteristics of the population. For this case, all of the 6 majors of the students will be used for this sampling. From the distribution of each sample, the majors are still distributed the same as the original population
+
+```{r sample}
+library(sampling)
+set.seed(123)
+
+norm <- as.data.frame(table(school$Major))
+
+sw <- srswor(100, nrow(school))
+
+rows <- (1:nrow(school))[sw!=0]
+rows <- rep(rows, sw[sw != 0])
+
+
+sample <- school[rows,]
+sample_table <- as.data.frame(table(sample$Major))
+
+k <- nrow(school)/100
+r <- sample(k,1)
+
+sys_samp <- seq(r, by = k, length = 100)
+
+sample_2 <- school[sys_samp,]
+sample_2_table <- as.data.frame(table(sample_2$Major))
+
+ip <- inclusionprobabilities(school$Final_CGPA,100)
+ups <- UPsystematic(ip)
+
+sample_3 <- school[ups != 0,]
+sample_3_table <- as.data.frame(table(sample_3$Major))
+
+subplot(plot_ly(x = norm$Var1, y = norm$Freq, type = "bar", name = "Total"),
+        plot_ly(x = sample_table$Var1, y = sample_table$Freq, type = "bar", name = "SRSWOR"),
+        plot_ly(x = sample_2_table$Var1, y = sample_2_table$Freq, type = "bar", name = "Systematic Sampling"),
+        plot_ly(x = sample_3_table$Var1, y = sample_3_table$Freq, type = "bar", name = "Unequal Probabilities"), nrows = 2)
+
+
+```
+## Conclusion
+Attendance doesn't affect academic performance as on average, students who attended 60% had a higher GPA than students who attended 70% of the time. The amount of studying per day that is done can greatly affect academic performance with more study time per day led to a higher GPA overall. Socializing more than 15 hours a week can lead to a detriment in academic performance.
